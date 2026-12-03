@@ -18,7 +18,7 @@ Since `blawar/titledb` stopped receiving regular updates, this repository automa
 
 ## Schedule
 
-The GitHub Actions workflow (`.github/workflows/update-titledb.yml`) runs automatically every day at **21:00 UTC** and can also be triggered manually via `workflow_dispatch`.
+The GitHub Actions workflow (`.github/workflows/update-titledb.yml`) runs automatically every day at **21:00 UTC** (**22:00 CET / 23:00 CEST**, Spain local time) and can also be triggered manually via `workflow_dispatch`. A new commit is pushed only when `titledb.db.gz` or `version` changes compared to the previous build.
 
 ## Usage
 

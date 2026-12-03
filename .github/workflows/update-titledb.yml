@@ -39,6 +39,9 @@ jobs:
           dotnet run --configuration Release -- freshdb /tmp/titledb_work -d
           test -s /tmp/titledb_work/titledb.db
 
+      - name: Patch missing update entries (ContentType=129)
+        run: python3 scripts/patch_missing_updates.py /tmp/titledb_work/titledb.db
+
       - name: Compress database and generate MD5 version
         run: |
           gzip -9 -c /tmp/titledb_work/titledb.db > titledb.db.gz

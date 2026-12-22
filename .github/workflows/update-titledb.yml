@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - '.github/workflows/update-titledb.yml'
+      - 'scripts/titledb_proxy.py'
 
 permissions:
   contents: write
@@ -18,12 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET 10
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      - name: Install zstd
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zstd
 
       - name: Clone ivaano/titledbConverter
         run: git clone --depth 1 https://github.com/ivaano/titledbConverter.git /tmp/titledbConverter
@@ -32,9 +36,20 @@ jobs:
         env:
           ConnectionStrings__SqliteConnection: Data Source=/tmp/titledb_work/titledb.db
           DefaultSettings__DownloadPath: /tmp/titledb_work
-          DefaultSettings__BaseUrl: https://raw.githubusercontent.com/borntohonk/titledb/master/
+          DefaultSettings__BaseUrl: http://127.0.0.1:8765/
         run: |
           mkdir -p /tmp/titledb_work
+          python3 scripts/titledb_proxy.py 8765 >/tmp/titledb_proxy.log 2>&1 &
+          PROXY_PID=$!
+          trap "kill $PROXY_PID 2>/dev/null || true; cat /tmp/titledb_proxy.log | tail -n 30" EXIT
+
+          for i in $(seq 1 10); do
+            if curl -sf http://127.0.0.1:8765/languages.json >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
           cd /tmp/titledbConverter/src/titledbConverter
           dotnet run --configuration Release -- freshdb /tmp/titledb_work -d
           test -s /tmp/titledb_work/titledb.db
